@@ -133,9 +133,33 @@ describe('DashboardService', () => {
     it('deve calcular financeiro do dia corretamente', async () => {
       const result = await service.getSummary('store-1');
 
-      expect(result.finance.totalIncome).toBe(100);
-      expect(result.finance.totalExpense).toBe(50);
+      expect(result.finance.totalIncomeToday).toBe(100);
+      expect(result.finance.totalExpenseToday).toBe(50);
       expect(result.finance.balance).toBe(50);
+    });
+
+    it('saldo acumulado não se zera quando não há lançamentos no dia', async () => {
+      const historicalEntries = [
+        { type: EntryType.INCOME, amount: 300 },
+        { type: EntryType.EXPENSE, amount: 80 },
+      ];
+      const todayQB = {
+        ...mockFinanceQueryBuilder,
+        getMany: jest.fn().mockResolvedValue([]),
+      };
+      const allQB = {
+        ...mockFinanceQueryBuilder,
+        getMany: jest.fn().mockResolvedValue(historicalEntries),
+      };
+      mockFinanceRepository.createQueryBuilder
+        .mockReturnValueOnce(todayQB)
+        .mockReturnValueOnce(allQB);
+
+      const result = await service.getSummary('store-1');
+
+      expect(result.finance.totalIncomeToday).toBe(0);
+      expect(result.finance.totalExpenseToday).toBe(0);
+      expect(result.finance.balance).toBe(220);
     });
 
     it('deve retornar as últimas 5 vendas', async () => {

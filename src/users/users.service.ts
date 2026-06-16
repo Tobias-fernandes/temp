@@ -59,6 +59,7 @@ export class UsersService {
   }
 
   async findAll(storeId: string): Promise<User[]> {
+    if (!storeId) return [];
     return this.usersRepository.find({
       where: { storeId },
       select: ['id', 'name', 'email', 'role', 'isActive', 'createdAt'],

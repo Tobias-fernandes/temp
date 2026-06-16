@@ -81,20 +81,33 @@ export class DashboardService {
       .take(5)
       .getMany();
 
-    const financeEntries = await this.financeRepository
+    const todayFinanceEntries = await this.financeRepository
       .createQueryBuilder('entry')
       .where('entry.storeId = :storeId', { storeId })
       .andWhere('entry.createdAt >= :start', { start })
       .andWhere('entry.createdAt <= :end', { end })
       .getMany();
 
-    const totalIncome = financeEntries
+    const allFinanceEntries = await this.financeRepository
+      .createQueryBuilder('entry')
+      .where('entry.storeId = :storeId', { storeId })
+      .getMany();
+
+    const totalIncomeToday = todayFinanceEntries
       .filter((e) => e.type === EntryType.INCOME)
       .reduce((sum, e) => sum + e.amount, 0);
 
-    const totalExpense = financeEntries
+    const totalExpenseToday = todayFinanceEntries
       .filter((e) => e.type === EntryType.EXPENSE)
       .reduce((sum, e) => sum + e.amount, 0);
+
+    const totalBalance =
+      allFinanceEntries
+        .filter((e) => e.type === EntryType.INCOME)
+        .reduce((sum, e) => sum + e.amount, 0) -
+      allFinanceEntries
+        .filter((e) => e.type === EntryType.EXPENSE)
+        .reduce((sum, e) => sum + e.amount, 0);
 
     return {
       today: now.toISOString().split('T')[0],
@@ -109,9 +122,9 @@ export class DashboardService {
         lowStockProducts,
       },
       finance: {
-        totalIncome,
-        totalExpense,
-        balance: totalIncome - totalExpense,
+        totalIncomeToday,
+        totalExpenseToday,
+        balance: totalBalance,
       },
     };
   }
